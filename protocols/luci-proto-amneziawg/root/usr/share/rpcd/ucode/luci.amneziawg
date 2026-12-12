@@ -78,7 +78,7 @@ const methods = {
 							name: last_device,
 							public_key: record[2],
 							listen_port: record[3],
-							fwmark: record[4],
+							fwmark: record[length(record) - 1],
 							peers: []
 						};
 

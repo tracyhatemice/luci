@@ -8,6 +8,7 @@
 'require network';
 'require validation';
 'require uqr';
+'require tools.widgets as widgets';
 
 var generateKey = rpc.declare({
 	object: 'luci.amneziawg',
@@ -321,6 +322,20 @@ return network.registerProtocol('amneziawg', {
 		o = s.taboption('general', form.Flag, 'nohostroute', _('No Host Routes'), _('Optional. Do not create host routes to peers.'));
 		o.optional = true;
 
+		o = s.taboption('general', widgets.NetworkSelect, 'tunlink', _('Underlying interface'), _('Optional. Create the host routes to peers via this interface. If empty, the interface with the most specific route to the peer endpoint is used, usually the WAN. It must have a route for the address family of the peer endpoints.'));
+		o.exclude = s.section;
+		o.nocreate = true;
+		o.optional = true;
+
+		o = s.taboption('general', form.Flag, 'watchdog', _('Watchdog'), _('Optional. Periodically checks peer domain names and automatically updates their endpoints when the resolved IP addresses change.'));
+		o.optional = true;
+
+		o = s.taboption('general', form.Value, 'watchdog_interval', _('Watchdog Interval'), _('Optional. The interval between watchdog checks in seconds. Defaults to 60.'));
+		o.datatype = 'and(uinteger,min(10))';
+		o.default = '60';
+		o.depends('watchdog', '1');
+		o.optional = true;
+
 		o = s.taboption('general', form.Button, '_import', _('Import configuration'), _('Imports settings from an existing AmneziaWG configuration file'));
 		o.inputtitle = _('Load configuration…');
 		o.onclick = function() {
@@ -349,7 +364,7 @@ return network.registerProtocol('amneziawg', {
 		// -- amneziawg ------------------------------------------------------------------
 
 		try {
-			s.tab('amneziawg', _('AmneziaWG Settings'), _('Further information about AmneziaWG interfaces and peers at <a href=\'https://docs.amnezia.org/documentation/amnezia-wg\'>amnezia.org</a>.'));
+			s.tab('amneziawg', _('AmneziaWG Settings'), _('Further information about AmneziaWG interfaces and peers at %s.').format('<a href=\'https://docs.amnezia.org/documentation/amnezia-wg\'>amnezia.org</a>'));
 		}
 		catch(e) {}
 
@@ -476,7 +491,7 @@ return network.registerProtocol('amneziawg', {
 		// -- peers -----------------------------------------------------------------------
 
 		try {
-			s.tab('peers', _('Peers'), _('Further information about AmneziaWG interfaces and peers at %s.'.format('<a href=\'https://amnezia.org\'>amnezia.org</a>')));
+			s.tab('peers', _('Peers'), _('Further information about AmneziaWG interfaces and peers at %s.').format('<a href=\'https://amnezia.org\'>amnezia.org</a>'));
 		}
 		catch(e) {}
 
@@ -539,8 +554,15 @@ return network.registerProtocol('amneziawg', {
 					var key = RegExp.$1,
 					    val = RegExp.$2.trim();
 
-					if (val.length)
-						s[section + '_' + key.toLowerCase()] = val;
+					if (val.length) {
+						const k = section + '_' + key.toLowerCase();
+
+						/* list-valued directives may be repeated */
+						if (/^(address|dns|allowedips)$/.test(key.toLowerCase()) && s[k])
+							s[k] += ',' + val;
+						else
+							s[k] = val;
+					}
 				}
 			}
 
@@ -676,31 +698,10 @@ return network.registerProtocol('amneziawg', {
 					s.getOption('listen_port').getUIElement(s.section).setValue(config.interface_listenport || '');
 					s.getOption('addresses').getUIElement(s.section).setValue(config.interface_address);
 
-					s.getOption('awg_jc').getUIElement(s.section).setValue(config.interface_jc || '');
-					s.getOption('awg_jmin').getUIElement(s.section).setValue(config.interface_jmin || '');
-					s.getOption('awg_jmax').getUIElement(s.section).setValue(config.interface_jmax || '');
-					s.getOption('awg_s1').getUIElement(s.section).setValue(config.interface_s1 || '');
-					s.getOption('awg_s2').getUIElement(s.section).setValue(config.interface_s2 || '');
-					s.getOption('awg_s3').getUIElement(s.section).setValue(config.interface_s3 || '');
-					s.getOption('awg_s4').getUIElement(s.section).setValue(config.interface_s4 || '');
-					s.getOption('awg_h1').getUIElement(s.section).setValue(config.interface_h1 || '');
-					s.getOption('awg_h2').getUIElement(s.section).setValue(config.interface_h2 || '');
-					s.getOption('awg_h3').getUIElement(s.section).setValue(config.interface_h3 || '');
-					s.getOption('awg_h4').getUIElement(s.section).setValue(config.interface_h4 || '');
-					s.getOption('awg_i1').getUIElement(s.section).setValue(config.interface_i1 || '');
-					s.getOption('awg_i2').getUIElement(s.section).setValue(config.interface_i2 || '');
-					s.getOption('awg_i3').getUIElement(s.section).setValue(config.interface_i3 || '');
-					s.getOption('awg_i4').getUIElement(s.section).setValue(config.interface_i4 || '');
-					s.getOption('awg_i5').getUIElement(s.section).setValue(config.interface_i5 || '');
-					s.getOption('awg_header_protection_key').getUIElement(s.section).setValue(config.interface_headerprotectionkey || '');
-					s.getOption('awg_content_padding_addition').getUIElement(s.section).setValue(config.interface_contentpaddingaddition || '');
-					s.getOption('awg_rekey_after_time').getUIElement(s.section).setValue(config.interface_rekeyaftertime || '');
-					s.getOption('awg_rekey_timeout').getUIElement(s.section).setValue(config.interface_rekeytimeout || '');
-					s.getOption('awg_reject_after_time').getUIElement(s.section).setValue(config.interface_rejectaftertime || '');
-					s.getOption('awg_keepalive_timeout').getUIElement(s.section).setValue(config.interface_keepalivetimeout || '');
-					s.getOption('awg_max_handshake_attempts').getUIElement(s.section).setValue(config.interface_maxhandshakeattempts || '');
-					s.getOption('awg_random_trailers').getUIElement(s.section).setValue(config.interface_randomtrailers || '0');
-					s.getOption('awg_disable_cookies').getUIElement(s.section).setValue(config.interface_disablecookies || '0');
+					for (let [ awgOpt, awgKey, awgIsBool ] of AWG_PARAMS) {
+						const val = config['interface_' + awgKey.toLowerCase()];
+						s.getOption(awgOpt).getUIElement(s.section).setValue(val || (awgIsBool ? '0' : ''));
+					}
 
 					if (config.interface_dns)
 						s.getOption('dns').getUIElement(s.section).setValue(config.interface_dns);
@@ -1039,7 +1040,9 @@ return network.registerProtocol('amneziawg', {
 		o.validate = validateU16Range;
 		o.placeholder = '0';
 
-
+		o = ss.option(form.Flag, 'watchdog', _('Watchdog'), _('If unchecked, the watchdog skips checking this peer. When "Endpoint Host" is absent or is an IP, the watchdog will not check this peer regardless of whether this flag is checked.'));
+		o.default = o.enabled;
+		o.modalonly = true;
 
 		o = ss.option(form.DummyValue, '_keyops', _('Configuration Export'),
 			_('Generates a configuration suitable for import on an AmneziaWG peer'));
