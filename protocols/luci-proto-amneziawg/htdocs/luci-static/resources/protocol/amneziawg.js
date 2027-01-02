@@ -173,6 +173,19 @@ return network.registerProtocol('amneziawg', {
 		o.nocreate = true;
 		o.optional = true;
 
+		o = s.taboption('general', form.Flag, 'watchdog', _('Watchdog'), _('Optional. Periodically checks peer domain names and automatically updates their endpoints when the resolved IP addresses change.'));
+		o.optional = true;
+
+		o = s.taboption('general', form.Value, 'watchdog_interval', _('Watchdog Interval'), _('Optional. The interval between watchdog checks in seconds. Defaults to 60.'));
+		o.datatype = 'and(uinteger,min(10))';
+		o.default = '60';
+		o.depends('watchdog', '1');
+		o.optional = true;
+
+		o = s.taboption('general', form.Flag, 'handshake_check', _('Handshake Check'), _('Optional. Restart the interface if a peer with Persistent Keep Alive stops completing handshakes (full-tunnel fallback). Ignored when No Host Routes is enabled.'));
+		o.depends('watchdog', '1');
+		o.optional = true;
+
 		o = s.taboption('general', form.Button, '_import', _('Import configuration'), _('Imports settings from an existing AmneziaWG configuration file'));
 		o.inputtitle = _('Load configuration…');
 		o.onclick = function() {
@@ -1082,6 +1095,10 @@ return network.registerProtocol('amneziawg', {
 		o.datatype = 'string';
 		o.validate = awgCheckU16Range;
 		o.placeholder = '0';
+
+		o = ss.option(form.Flag, 'watchdog', _('Watchdog'), _('If unchecked, the watchdog skips checking this peer. When "Endpoint Host" is absent or is an IP, the watchdog will not check this peer regardless of whether this flag is checked.'));
+		o.default = o.enabled;
+		o.modalonly = true;
 
 		o = ss.option(form.DummyValue, '_keyops', _('Configuration Export'),
 			_('Generates a configuration suitable for import on an AmneziaWG peer'));
